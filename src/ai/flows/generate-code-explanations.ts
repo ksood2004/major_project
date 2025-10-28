@@ -72,7 +72,7 @@ const generateCodeExplanationFlow = ai.defineFlow(
       'base64'
     );
     return {
-      explanation,
+      explanation: explanation,
       media: 'data:audio/wav;base64,' + (await toWav(audioBuffer)),
     };
   }
