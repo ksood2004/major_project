@@ -20,12 +20,23 @@ import {
   EvaluateUserAnswerInput,
   EvaluateUserAnswerOutput,
 } from '@/ai/flows/evaluate-user-answers';
+import {
+  explainError,
+  ExplainErrorInput,
+  ExplainErrorOutput,
+} from '@/ai/flows/explain-error';
+import {
+  summarizeCode,
+  SummarizeCodeInput,
+  SummarizeCodeOutput,
+} from '@/ai/flows/summarize-code';
 
 export async function handleExplainCode(
   code: string,
-  language: string
+  language: string,
+  responseLanguage: string
 ): Promise<GenerateCodeExplanationOutput> {
-  const input: GenerateCodeExplanationInput = { code, language };
+  const input: GenerateCodeExplanationInput = { code, language, responseLanguage };
   return await generateCodeExplanation(input);
 }
 
@@ -54,4 +65,20 @@ export async function handleEvaluateAnswer(
     expectedAnswer: '', // The AI flow is expected to handle evaluation without a specific answer key
   };
   return await evaluateUserAnswer(input);
+}
+
+export async function handleExplainError(
+  errorMessage: string,
+  responseLanguage: string
+): Promise<ExplainErrorOutput> {
+  const input: ExplainErrorInput = { errorMessage, responseLanguage };
+  return await explainError(input);
+}
+
+export async function handleSummarizeCode(
+  code: string,
+  responseLanguage: string
+): Promise<SummarizeCodeOutput> {
+  const input: SummarizeCodeInput = { code, responseLanguage };
+  return await summarizeCode(input);
 }

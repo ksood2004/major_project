@@ -25,7 +25,8 @@ const FetchRelevantDocumentationOutputSchema = z.object({
   documentation: z
     .string()
     .describe('The relevant documentation for the code snippet.'),
-  codeExamples: z.string().describe('Relevant code examples.'),
+  codeExamples: z.string().describe('Relevant code examples from documentation.'),
+  stackOverflow: z.string().optional().describe('Links to relevant Stack Overflow discussions.'),
 });
 
 export type FetchRelevantDocumentationOutput = z.infer<
@@ -45,10 +46,13 @@ const prompt = ai.definePrompt({
   prompt: `You are an AI assistant that fetches relevant documentation and code examples for a given code snippet using Retrieval-Augmented Generation (RAG).
 
   Given the following code snippet:
-  {{codeSnippet}}
+  \`\`\`
+  {{{codeSnippet}}}
+  \`\`\`
 
   Fetch relevant documentation and code examples that would help a user understand the code snippet.
-  Include links to the documentation where possible.
+  Also, find and include links to relevant Stack Overflow discussions if available.
+  Include links to the official documentation where possible.
   Format the code examples to be understandable and readable.
   `,
 });

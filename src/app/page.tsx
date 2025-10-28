@@ -10,7 +10,10 @@ import {
   Pause,
   Play,
   Sparkles,
-  ArrowRight
+  ArrowRight,
+  Languages,
+  TriangleAlert,
+  BookText,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -36,7 +39,14 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { PolyglotProLogo } from '@/components/polyglot-pro-logo';
-import { handleExplainCode, handleFetchDocs, handleGenerateQuiz, handleEvaluateAnswer } from './actions';
+import {
+  handleExplainCode,
+  handleFetchDocs,
+  handleGenerateQuiz,
+  handleEvaluateAnswer,
+  handleExplainError,
+  handleSummarizeCode,
+} from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
 import { Input } from '@/components/ui/input';
@@ -46,6 +56,8 @@ type LoadingStates = {
   docs: boolean;
   quiz: boolean;
   evaluate: boolean;
+  error: boolean;
+  summarize: boolean;
 };
 
 type DocState = {
@@ -61,8 +73,19 @@ type QuizState = {
 };
 
 const programmingLanguages = [
-  "python", "javascript", "typescript", "java", "csharp", "cplusplus", "go", "rust", "html", "css",
+  'python',
+  'javascript',
+  'typescript',
+  'java',
+  'csharp',
+  'cplusplus',
+  'go',
+  'rust',
+  'html',
+  'css',
 ];
+
+const supportedLanguages = ['English', 'Hindi', 'Tamil', 'French'];
 
 export default function PolyglotProPage() {
   const [code, setCode] = useState<string>(`for i in range(1, 6):\n    print(i)`);
@@ -80,12 +103,20 @@ export default function PolyglotProPage() {
     userAnswer: '',
     evaluation: null,
   });
+  
+  const [errorMessage, setErrorMessage] = useState<string>('');
+  const [errorExplanation, setErrorExplanation] = useState<string | null>(null);
+  const [summary, setSummary] = useState<string | null>(null);
+  const [responseLanguage, setResponseLanguage] = useState<string>('English');
+
 
   const [loading, setLoading] = useState<LoadingStates>({
     explain: false,
     docs: false,
     quiz: false,
     evaluate: false,
+    error: false,
+    summarize: false,
   });
 
   useEffect(() => {
@@ -116,7 +147,7 @@ export default function PolyglotProPage() {
     setExplanation('');
     setAudioUrl('');
     try {
-      const result = await handleExplainCode(code, language);
+      const result = await handleExplainCode(code, language, responseLanguage);
       if (result && result.media && result.explanation) {
         setExplanation(result.explanation);
         setAudioUrl(result.media);
@@ -190,6 +221,42 @@ export default function PolyglotProPage() {
       setLoading(prev => ({ ...prev, evaluate: false }));
     }
   };
+  
+  const onExplainError = async () => {
+    if (!errorMessage) {
+      toast({ title: 'Error', description: 'Please enter an error message.', variant: 'destructive' });
+      return;
+    }
+    setLoading(prev => ({ ...prev, error: true }));
+    setErrorExplanation(null);
+    try {
+      const result = await handleExplainError(errorMessage, responseLanguage);
+      setErrorExplanation(result.explanation);
+    } catch (error) {
+      console.error(error);
+      toast({ title: 'Failed to Explain Error', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+      setLoading(prev => ({ ...prev, error: false }));
+    }
+  };
+  
+  const onSummarizeCode = async () => {
+    if (!code) {
+      toast({ title: 'Error', description: 'Please enter some code to summarize.', variant: 'destructive' });
+      return;
+    }
+    setLoading(prev => ({ ...prev, summarize: true }));
+    setSummary(null);
+    try {
+      const result = await handleSummarizeCode(code, responseLanguage);
+      setSummary(result.summary);
+    } catch (error) {
+      console.error(error);
+      toast({ title: 'Failed to Summarize Code', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+      setLoading(prev => ({ ...prev, summarize: false }));
+    }
+  };
 
   const handleNextQuestion = () => {
     if (quiz.currentQuestionIndex < quiz.questions.length - 1) {
@@ -227,7 +294,20 @@ export default function PolyglotProPage() {
             <PolyglotProLogo className="h-8 w-8 text-primary" />
             <h1 className="text-2xl font-bold font-headline text-primary">Polyglot Pro</h1>
           </div>
-          <p className="text-muted-foreground hidden md:block">Your AI-Powered Programming Tutor</p>
+          <div className="flex items-center gap-4">
+            <p className="text-muted-foreground hidden md:block">Your AI-Powered Programming Tutor</p>
+            <Select value={responseLanguage} onValueChange={setResponseLanguage}>
+              <SelectTrigger className='w-32'>
+                <Languages className="h-4 w-4" />
+                <SelectValue placeholder="Language" />
+              </SelectTrigger>
+              <SelectContent>
+                {supportedLanguages.map(lang => (
+                  <SelectItem key={lang} value={lang}>{lang}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </header>
 
@@ -265,14 +345,18 @@ export default function PolyglotProPage() {
                 </SelectContent>
               </Select>
             </CardContent>
-            <CardFooter className="flex flex-col sm:flex-row gap-2">
-              <Button onClick={onExplain} disabled={loading.explain} className="w-full sm:w-auto">
+            <CardFooter className="grid grid-cols-2 sm:flex sm:flex-row gap-2">
+              <Button onClick={onExplain} disabled={loading.explain} className="w-full">
                 {loading.explain ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
                 Explain Code
               </Button>
-              <Button onClick={onFetchDocs} disabled={loading.docs} variant="secondary" className="w-full sm:w-auto">
+              <Button onClick={onFetchDocs} disabled={loading.docs} variant="secondary" className="w-full">
                 {loading.docs ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <BookOpen className="mr-2 h-4 w-4" />}
                 Get Docs
+              </Button>
+              <Button onClick={onSummarizeCode} disabled={loading.summarize} variant="secondary" className="w-full">
+                {loading.summarize ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <BookText className="mr-2 h-4 w-4" />}
+                Summarize
               </Button>
             </CardFooter>
           </Card>
@@ -306,6 +390,31 @@ export default function PolyglotProPage() {
               </CardFooter>
             </Card>
           )}
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 font-headline">
+                <TriangleAlert className="h-6 w-6 text-destructive" />
+                Error Explainer
+              </CardTitle>
+              <CardDescription>Paste a compiler or runtime error to get an explanation.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Textarea
+                value={errorMessage}
+                onChange={(e) => setErrorMessage(e.target.value)}
+                placeholder="Paste your error message here..."
+                className="h-24 resize-none font-code text-sm"
+              />
+            </CardContent>
+            <CardFooter>
+              <Button onClick={onExplainError} disabled={loading.error} className="w-full">
+                {loading.error ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                Explain Error
+              </Button>
+            </CardFooter>
+          </Card>
+
         </div>
 
         {/* Right Column */}
@@ -332,6 +441,36 @@ export default function PolyglotProPage() {
               </CardFooter>
             )}
           </Card>
+          
+          {summary && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 font-headline">
+                  <BookText className="h-6 w-6" />
+                  Code Summary
+                </CardTitle>
+                <CardDescription>A high-level summary of your code.</CardDescription>
+              </CardHeader>
+              <CardContent className="prose prose-sm max-w-none dark:prose-invert">
+                {loading.summarize ? <p className="text-muted-foreground flex items-center"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Generating summary...</p> : <p>{summary}</p>}
+              </CardContent>
+            </Card>
+          )}
+
+          {errorExplanation && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 font-headline text-destructive">
+                  <TriangleAlert className="h-6 w-6" />
+                  Error Analysis
+                </CardTitle>
+                <CardDescription>Here's what might be wrong.</CardDescription>
+              </CardHeader>
+              <CardContent className="prose prose-sm max-w-none dark:prose-invert">
+                {loading.error ? <p className="text-muted-foreground flex items-center"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Analyzing error...</p> : <p>{errorExplanation}</p>}
+              </CardContent>
+            </Card>
+          )}
 
           {quiz.questions.length > 0 && (
             <Card>

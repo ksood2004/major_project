@@ -14,17 +14,30 @@ import wav from 'wav';
 
 const GenerateCodeExplanationInputSchema = z.object({
   code: z.string().describe('The code snippet to explain.'),
-  language: z.string().optional().describe('The programming language of the code snippet.'),
+  language: z
+    .string()
+    .optional()
+    .describe('The programming language of the code snippet.'),
+  responseLanguage: z
+    .string()
+    .optional()
+    .describe('The language for the explanation.'),
 });
 
-export type GenerateCodeExplanationInput = z.infer<typeof GenerateCodeExplanationInputSchema>;
+export type GenerateCodeExplanationInput = z.infer<
+  typeof GenerateCodeExplanationInputSchema
+>;
 
 const GenerateCodeExplanationOutputSchema = z.object({
   explanation: z.string().describe('The text explanation of the code snippet.'),
-  media: z.string().describe('The spoken explanation of the code snippet as a data URI.'),
+  media: z
+    .string()
+    .describe('The spoken explanation of the code snippet as a data URI.'),
 });
 
-export type GenerateCodeExplanationOutput = z.infer<typeof GenerateCodeExplanationOutputSchema>;
+export type GenerateCodeExplanationOutput = z.infer<
+  typeof GenerateCodeExplanationOutputSchema
+>;
 
 export async function generateCodeExplanation(
   input: GenerateCodeExplanationInput
@@ -36,10 +49,13 @@ const explanationPrompt = ai.definePrompt({
   name: 'generateCodeExplanationTextPrompt',
   input: {schema: GenerateCodeExplanationInputSchema},
   output: {schema: z.object({explanation: z.string()})},
-  prompt: `You are an expert programming tutor. Explain the following code snippet clearly and concisely, as if speaking to a student.  If you know the language, explain common usage and any potential pitfalls.
+  prompt: `You are an expert programming tutor. Explain the following code snippet clearly and concisely, as if speaking to a student. If you know the language, explain common usage and any potential pitfalls. Respond in {{responseLanguage}}.
 
 Code:
-\`\`\`{{{language}}}\n{{{code}}}\`\`\`\n`,
+\`\`\`{{{language}}}
+{{{code}}}
+\`\`\`
+`,
 });
 
 const generateCodeExplanationFlow = ai.defineFlow(
@@ -49,7 +65,7 @@ const generateCodeExplanationFlow = ai.defineFlow(
     outputSchema: GenerateCodeExplanationOutputSchema,
   },
   async input => {
-    const { output } = await explanationPrompt(input);
+    const {output} = await explanationPrompt(input);
     const explanation = output!.explanation;
 
     const {media} = await ai.generate({
