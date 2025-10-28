@@ -27,28 +27,6 @@ First, install the npm packages:
 npm install
 ```
 
-### 2. Set Up Environment Variables
+## 📡 Monitoring
 
-Create a `.env` file in the root of the project and add your Google AI API key:
-
-```
-GOOGLE_API_KEY=your_api_key_here
-```
-
-### 3. Run the Development Server
-
-You can run the application in development mode with:
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:9002](http://localhost:9002) with your browser to see the result.
-
-## 🗂️ Project Structure
-
-*   `src/app/page.tsx`: The main entry point and user interface of the application.
-*   `src/app/actions.ts`: Server Actions that connect the frontend to the backend Genkit AI flows.
-*   `src/ai/flows/`: Contains all the pre-built Genkit flows for generating explanations, quizzes, and evaluations.
-*   `src/components/`: Reusable React components used throughout the application.
-*   `src/app/globals.css`: Global styles and theme configuration for shadcn/ui.
+As a best practice, you can [monitor the activity](https://firebase.google.com/docs/extensions/manage-installed-extensions_community#monitor) of your installed extension, including checks on its health, usage, and logs.
