@@ -1,0 +1,282 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Polyglot Pro application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "username": {
+          "type": "string",
+          "description": "The user's chosen username."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email"
+      ]
+    },
+    "QuizResult": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "QuizResult",
+      "type": "object",
+      "description": "Represents the result of a user's quiz attempt.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the QuizResult entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N QuizResult)"
+        },
+        "topic": {
+          "type": "string",
+          "description": "The topic of the quiz (e.g., loops, recursion)."
+        },
+        "score": {
+          "type": "number",
+          "description": "The user's score on the quiz."
+        },
+        "dateTaken": {
+          "type": "string",
+          "description": "The date and time the quiz was taken.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "topic",
+        "score",
+        "dateTaken"
+      ]
+    },
+    "AdaptiveDifficultySetting": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AdaptiveDifficultySetting",
+      "type": "object",
+      "description": "Represents the adaptive difficulty settings for a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AdaptiveDifficultySetting entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:1 AdaptiveDifficultySetting)"
+        },
+        "topic": {
+          "type": "string",
+          "description": "The specific topic for which difficulty is being tracked."
+        },
+        "difficultyLevel": {
+          "type": "number",
+          "description": "The current difficulty level for the user in the specified topic."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "topic",
+        "difficultyLevel"
+      ]
+    },
+    "Gamification": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Gamification",
+      "type": "object",
+      "description": "Represents the user's gamification stats, such as XP, streaks, and badges.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Gamification entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:1 Gamification)"
+        },
+        "xp": {
+          "type": "number",
+          "description": "The user's total experience points."
+        },
+        "currentStreak": {
+          "type": "number",
+          "description": "The user's current streak of consecutive correct answers/quizzes."
+        },
+        "badges": {
+          "type": "array",
+          "description": "List of badges earned by the user.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "xp",
+        "currentStreak",
+        "badges"
+      ]
+    },
+    "ConfidenceScore": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ConfidenceScore",
+      "type": "object",
+      "description": "Stores the user's confidence score derived from voice analysis during quizzes.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ConfidenceScore entity."
+        },
+        "quizResultId": {
+          "type": "string",
+          "description": "Reference to QuizResult. (Relationship: QuizResult 1:1 ConfidenceScore)"
+        },
+        "score": {
+          "type": "number",
+          "description": "The confidence score (e.g., 0-100)."
+        },
+        "voiceAnalysisData": {
+          "type": "string",
+          "description": "Optional.  Serialized data from voice analysis (e.g., pitch, tone)."
+        }
+      },
+      "required": [
+        "id",
+        "quizResultId",
+        "score"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Path-based ownership. All fields are private to the user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/quiz_results/{quizResultId}",
+        "definition": {
+          "entityName": "QuizResult",
+          "schema": {
+            "$ref": "#/backend/entities/QuizResult"
+          },
+          "description": "Stores quiz results for each user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user."
+            },
+            {
+              "name": "quizResultId",
+              "description": "The unique ID of the quiz result."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/adaptive_difficulty/{topic}",
+        "definition": {
+          "entityName": "AdaptiveDifficultySetting",
+          "schema": {
+            "$ref": "#/backend/entities/AdaptiveDifficultySetting"
+          },
+          "description": "Stores adaptive difficulty settings for each user per topic. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user."
+            },
+            {
+              "name": "topic",
+              "description": "The topic for which the difficulty setting applies (e.g., loops, recursion)."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/gamification",
+        "definition": {
+          "entityName": "Gamification",
+          "schema": {
+            "$ref": "#/backend/entities/Gamification"
+          },
+          "description": "Stores gamification data (XP, streaks, badges) for each user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/quiz_results/{quizResultId}/confidence_score",
+        "definition": {
+          "entityName": "ConfidenceScore",
+          "schema": {
+            "$ref": "#/backend/entities/ConfidenceScore"
+          },
+          "description": "Stores confidence scores derived from voice analysis for each quiz result.  Includes denormalized 'userId' and 'quizResultId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user."
+            },
+            {
+              "name": "quizResultId",
+              "description": "The unique ID of the quiz result."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/leaderboard/{topic}",
+        "definition": {
+          "entityName": "leaderboard",
+          "schema": {
+            "$ref": "#/backend/entities/QuizResult"
+          },
+          "description": "Stores quiz scores on public leaderboard, can be filtered by topic",
+          "params": [
+            {
+              "name": "topic",
+              "description": "The topic of the leaderboard"
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to support the Polyglot Pro application's features, including adaptive difficulty, voice feedback, progress tracking, gamification, leaderboards, and confidence scores. The core principle is Authorization Independence, achieved through denormalization where necessary. Data is segregated into collections with homogeneous security needs.\n\n*   **User Data:** Private user data is stored under `/users/{userId}`, providing path-based ownership.\n*   **Quiz Results:** Quiz results are stored under `/users/{userId}/quiz_results/{quizResultId}`, ensuring that only the user can access their quiz history.  The `userId` is denormalized into each `QuizResult` document.\n*   **Adaptive Difficulty Settings:** Difficulty settings are stored under `/users/{userId}/adaptive_difficulty/{topic}`, allowing personalized difficulty adjustments. Again, `userId` is denormalized.\n*   **Gamification Data:** Gamification data (XP, streaks, badges) is stored under `/users/{userId}/gamification`, offering a direct path to user-specific game stats.\n*   **Confidence Scores:** Confidence scores, linked to quiz results, are stored under `/users/{userId}/quiz_results/{quizResultId}/confidence_score`. This further nests data related to a specific quiz attempt and ensures direct relation.\n*   **Leaderboards:** The leaderboard scores are stored in `/leaderboard/{topic}`, supporting a list operation for global comparison. User ID and Score are contained within the documents. No User information is stored. It is important to note that a 'topic' is used, so leaderboards can be segregated by topic.\n\n**Authorization Independence & QAPs:**\n*   The structure avoids `get()` calls in security rules by denormalizing the `userId` into subcollection documents. This enables atomic operations. Path-based ownership (`/users/{userId}/...`) secures private data and supports efficient `list` operations, addressing QAPs.  The segregation of data with different security requirements (private user data vs. global leaderboard) simplifies rules and supports secure listing.\n"
+  }
+}
