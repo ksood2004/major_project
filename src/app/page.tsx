@@ -14,6 +14,7 @@ import {
   Languages,
   TriangleAlert,
   BookText,
+  User as UserIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -50,6 +51,8 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
 import { Input } from '@/components/ui/input';
+import { useAuth, useUser } from '@/firebase';
+import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 
 type LoadingStates = {
   explain: boolean;
@@ -108,6 +111,9 @@ export default function PolyglotProPage() {
   const [errorExplanation, setErrorExplanation] = useState<string | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
   const [responseLanguage, setResponseLanguage] = useState<string>('English');
+
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
 
 
   const [loading, setLoading] = useState<LoadingStates>({
@@ -307,6 +313,21 @@ export default function PolyglotProPage() {
                 ))}
               </SelectContent>
             </Select>
+            {isUserLoading ? (
+              <Button variant="outline" size="icon" disabled>
+                <Loader2 className="h-4 w-4 animate-spin" />
+              </Button>
+            ) : user ? (
+              <Button variant="outline">
+                <UserIcon className="mr-2 h-4 w-4" />
+                {user.isAnonymous ? 'Anonymous User' : user.email}
+              </Button>
+            ) : (
+              <Button onClick={() => initiateAnonymousSignIn(auth)}>
+                <UserIcon className="mr-2 h-4 w-4" />
+                Sign In
+              </Button>
+            )}
           </div>
         </div>
       </header>
@@ -383,7 +404,7 @@ export default function PolyglotProPage() {
                 </Accordion>
               </CardContent>
               <CardFooter>
-                <Button onClick={onGenerateQuiz} disabled={loading.quiz} className="w-full">
+                <Button onClick={onGenerateQuiz} disabled={loading.quiz || !user} className="w-full">
                   {loading.quiz ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lightbulb className="mr-2 h-4 w-4" />}
                   Generate Quiz
                 </Button>
