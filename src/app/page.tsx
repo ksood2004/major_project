@@ -117,8 +117,8 @@ export default function PolyglotProPage() {
     setAudioUrl('');
     try {
       const result = await handleExplainCode(code, language);
-      if (result && result.media) {
-        setExplanation(result.explanation || "The AI tutor provided a spoken explanation. Click play to listen.");
+      if (result && result.media && result.explanation) {
+        setExplanation(result.explanation);
         setAudioUrl(result.media);
       } else {
         throw new Error('Invalid response from AI tutor.');

@@ -20,6 +20,7 @@ const GenerateCodeExplanationInputSchema = z.object({
 export type GenerateCodeExplanationInput = z.infer<typeof GenerateCodeExplanationInputSchema>;
 
 const GenerateCodeExplanationOutputSchema = z.object({
+  explanation: z.string().describe('The text explanation of the code snippet.'),
   media: z.string().describe('The spoken explanation of the code snippet as a data URI.'),
 });
 
@@ -31,10 +32,10 @@ export async function generateCodeExplanation(
   return generateCodeExplanationFlow(input);
 }
 
-const prompt = ai.definePrompt({
-  name: 'generateCodeExplanationPrompt',
+const explanationPrompt = ai.definePrompt({
+  name: 'generateCodeExplanationTextPrompt',
   input: {schema: GenerateCodeExplanationInputSchema},
-  output: {schema: GenerateCodeExplanationOutputSchema},
+  output: {schema: z.object({explanation: z.string()})},
   prompt: `You are an expert programming tutor. Explain the following code snippet clearly and concisely, as if speaking to a student.  If you know the language, explain common usage and any potential pitfalls.
 
 Code:
@@ -48,7 +49,9 @@ const generateCodeExplanationFlow = ai.defineFlow(
     outputSchema: GenerateCodeExplanationOutputSchema,
   },
   async input => {
-    const {text} = await prompt(input);
+    const { output } = await explanationPrompt(input);
+    const explanation = output!.explanation;
+
     const {media} = await ai.generate({
       model: 'googleai/gemini-2.5-flash-preview-tts',
       config: {
@@ -59,7 +62,7 @@ const generateCodeExplanationFlow = ai.defineFlow(
           },
         },
       },
-      prompt: text,
+      prompt: explanation,
     });
     if (!media) {
       throw new Error('no media returned');
@@ -69,6 +72,7 @@ const generateCodeExplanationFlow = ai.defineFlow(
       'base64'
     );
     return {
+      explanation,
       media: 'data:audio/wav;base64,' + (await toWav(audioBuffer)),
     };
   }

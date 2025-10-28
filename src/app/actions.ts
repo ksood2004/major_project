@@ -21,32 +21,12 @@ import {
   EvaluateUserAnswerOutput,
 } from '@/ai/flows/evaluate-user-answers';
 
-type CodeExplanationResult = GenerateCodeExplanationOutput & { explanation: string };
-
 export async function handleExplainCode(
   code: string,
   language: string
-): Promise<CodeExplanationResult> {
+): Promise<GenerateCodeExplanationOutput> {
   const input: GenerateCodeExplanationInput = { code, language };
-  // The flow itself doesn't return the raw text, but we can infer it.
-  // The flow is: prompt -> LLM -> text -> TTS -> media
-  // We don't have direct access to the intermediate text.
-  // So we will have a placeholder text on the client.
-  // A better implementation would have the flow return both text and media.
-  
-  // For demonstration, let's call the LLM separately to get the text.
-  const promptText = `You are an expert programming tutor. Explain the following code snippet clearly and concisely, as if speaking to a student.  If you know the language, explain common usage and any potential pitfalls.
-
-Code:
-\`\`\`${language}\n${code}\`\`\`\n`;
-
-  const { text } = await import('@/ai/genkit').then(m => m.ai.generate({
-      prompt: promptText,
-      model: 'googleai/gemini-2.5-flash',
-  }));
-
-  const result = await generateCodeExplanation(input);
-  return { ...result, explanation: text() };
+  return await generateCodeExplanation(input);
 }
 
 export async function handleFetchDocs(
