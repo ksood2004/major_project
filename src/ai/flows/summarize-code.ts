@@ -23,6 +23,7 @@ export type SummarizeCodeInput = z.infer<typeof SummarizeCodeInputSchema>;
 
 const SummarizeCodeOutputSchema = z.object({
   summary: z.string().describe('The high-level summary of the code.'),
+  confidence: z.number().describe('A score from 0 to 100 of how confident you are in your summary.'),
 });
 
 export type SummarizeCodeOutput = z.infer<typeof SummarizeCodeOutputSchema>;
@@ -37,7 +38,7 @@ const summarizeCodePrompt = ai.definePrompt({
   name: 'summarizeCodePrompt',
   input: {schema: SummarizeCodeInputSchema},
   output: {schema: SummarizeCodeOutputSchema},
-  prompt: `You are an expert developer. Summarize the following code into a high-level explanation that a beginner could understand. Respond in {{responseLanguage}}.
+  prompt: `You are an expert developer. Summarize the following code into a high-level explanation that a beginner could understand. Respond in {{responseLanguage}}. Finally, rate your confidence in this summary on a scale from 0 to 100.
 
 Code:
 \`\`\`

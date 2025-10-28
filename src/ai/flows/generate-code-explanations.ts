@@ -28,12 +28,19 @@ export type GenerateCodeExplanationInput = z.infer<
   typeof GenerateCodeExplanationInputSchema
 >;
 
+const ExplanationAndConfidenceSchema = z.object({
+  explanation: z.string(),
+  confidence: z.number().describe('A score from 0 to 100 of how confident you are in your explanation.'),
+});
+
 const GenerateCodeExplanationOutputSchema = z.object({
   explanation: z.string().describe('The text explanation of the code snippet.'),
   media: z
     .string()
     .describe('The spoken explanation of the code snippet as a data URI.'),
+  confidence: z.number().describe('The confidence score of the explanation.'),
 });
+
 
 export type GenerateCodeExplanationOutput = z.infer<
   typeof GenerateCodeExplanationOutputSchema
@@ -48,8 +55,8 @@ export async function generateCodeExplanation(
 const explanationPrompt = ai.definePrompt({
   name: 'generateCodeExplanationTextPrompt',
   input: {schema: GenerateCodeExplanationInputSchema},
-  output: {schema: z.object({explanation: z.string()})},
-  prompt: `You are an expert programming tutor. Explain the following code snippet clearly and concisely, as if speaking to a student. If you know the language, explain common usage and any potential pitfalls. Respond in {{responseLanguage}}.
+  output: {schema: ExplanationAndConfidenceSchema},
+  prompt: `You are an expert programming tutor. Explain the following code snippet clearly and concisely, as if speaking to a student. If you know the language, explain common usage and any potential pitfalls. Respond in {{responseLanguage}}. Finally, rate your confidence in this explanation on a scale from 0 to 100.
 
 Code:
 \`\`\`{{{language}}}
@@ -66,7 +73,7 @@ const generateCodeExplanationFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await explanationPrompt(input);
-    const explanation = output!.explanation;
+    const { explanation, confidence } = output!;
 
     const {media} = await ai.generate({
       model: 'googleai/gemini-2.5-flash-preview-tts',
@@ -90,6 +97,7 @@ const generateCodeExplanationFlow = ai.defineFlow(
     return {
       explanation: explanation,
       media: 'data:audio/wav;base64,' + (await toWav(audioBuffer)),
+      confidence: confidence,
     };
   }
 );

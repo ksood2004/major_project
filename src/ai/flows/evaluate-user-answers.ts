@@ -23,8 +23,10 @@ const EvaluateUserAnswerOutputSchema = z.object({
   evaluation: z
     .string()
     .describe(
-      "The evaluation of the user's answer, including feedback and a score."
+      "The evaluation of the user's answer, including feedback."
     ),
+  score: z.number().describe('A score for the answer out of 100.'),
+  confidence: z.number().describe('A score from 0 to 100 of how confident you are in your evaluation.'),
 });
 
 export type EvaluateUserAnswerOutput = z.infer<typeof EvaluateUserAnswerOutputSchema>;
@@ -45,7 +47,7 @@ Question: {{{question}}}
 User's Answer: {{{userAnswer}}}
 Expected Answer: {{{expectedAnswer}}}
 
-Provide a detailed evaluation of the user's answer, including specific feedback on what the user did well and where they can improve. Also, provide a score (out of 100) for the answer.
+Provide a detailed evaluation of the user's answer, including specific feedback on what the user did well and where they can improve. Provide a score (out of 100) for the answer. Finally, rate your confidence in this evaluation on a scale from 0 to 100.
 `,
 });
 

@@ -15,6 +15,7 @@ import {
   TriangleAlert,
   BookText,
   User as UserIcon,
+  BadgePercent,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -73,7 +74,24 @@ type QuizState = {
   currentQuestionIndex: number;
   userAnswer: string;
   evaluation: string | null;
+  score: number | null;
+  confidence: number | null;
 };
+
+type ExplanationState = {
+  explanation: string;
+  confidence: number | null;
+}
+
+type ErrorExplanationState = {
+  explanation: string;
+  confidence: number | null;
+}
+
+type SummaryState = {
+  summary: string;
+  confidence: number | null;
+}
 
 const programmingLanguages = [
   'python',
@@ -93,7 +111,7 @@ const supportedLanguages = ['English', 'Hindi', 'Tamil', 'French'];
 export default function PolyglotProPage() {
   const [code, setCode] = useState<string>(`for i in range(1, 6):\n    print(i)`);
   const [language, setLanguage] = useState<string>('python');
-  const [explanation, setExplanation] = useState<string>('');
+  const [explanation, setExplanation] = useState<ExplanationState | null>(null);
   const [audioUrl, setAudioUrl] = useState<string>('');
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -105,11 +123,13 @@ export default function PolyglotProPage() {
     currentQuestionIndex: 0,
     userAnswer: '',
     evaluation: null,
+    score: null,
+    confidence: null,
   });
   
   const [errorMessage, setErrorMessage] = useState<string>('');
-  const [errorExplanation, setErrorExplanation] = useState<string | null>(null);
-  const [summary, setSummary] = useState<string | null>(null);
+  const [errorExplanation, setErrorExplanation] = useState<ErrorExplanationState | null>(null);
+  const [summary, setSummary] = useState<SummaryState | null>(null);
   const [responseLanguage, setResponseLanguage] = useState<string>('English');
 
   const { user, isUserLoading } = useUser();
@@ -150,12 +170,12 @@ export default function PolyglotProPage() {
       return;
     }
     setLoading(prev => ({ ...prev, explain: true }));
-    setExplanation('');
+    setExplanation(null);
     setAudioUrl('');
     try {
       const result = await handleExplainCode(code, language, responseLanguage);
       if (result && result.media && result.explanation) {
-        setExplanation(result.explanation);
+        setExplanation({explanation: result.explanation, confidence: result.confidence});
         setAudioUrl(result.media);
       } else {
         throw new Error('Invalid response from AI tutor.');
@@ -192,7 +212,7 @@ export default function PolyglotProPage() {
       return;
     }
     setLoading(prev => ({ ...prev, quiz: true }));
-    setQuiz({ questions: [], currentQuestionIndex: 0, userAnswer: '', evaluation: null });
+    setQuiz({ questions: [], currentQuestionIndex: 0, userAnswer: '', evaluation: null, score: null, confidence: null });
     try {
       const allDocs = `${docs.documentation}\n\n${docs.codeExamples}`;
       const result = await handleGenerateQuiz(code, allDocs);
@@ -216,10 +236,10 @@ export default function PolyglotProPage() {
       return;
     }
     setLoading(prev => ({ ...prev, evaluate: true }));
-    setQuiz(prev => ({ ...prev, evaluation: null }));
+    setQuiz(prev => ({ ...prev, evaluation: null, score: null, confidence: null }));
     try {
       const result = await handleEvaluateAnswer(currentQuestion, quiz.userAnswer);
-      setQuiz(prev => ({ ...prev, evaluation: result.evaluation }));
+      setQuiz(prev => ({ ...prev, evaluation: result.evaluation, score: result.score, confidence: result.confidence }));
     } catch (error) {
       console.error(error);
       toast({ title: 'Failed to Evaluate Answer', description: (error as Error).message, variant: 'destructive' });
@@ -237,7 +257,7 @@ export default function PolyglotProPage() {
     setErrorExplanation(null);
     try {
       const result = await handleExplainError(errorMessage, responseLanguage);
-      setErrorExplanation(result.explanation);
+      setErrorExplanation({explanation: result.explanation, confidence: result.confidence});
     } catch (error) {
       console.error(error);
       toast({ title: 'Failed to Explain Error', description: (error as Error).message, variant: 'destructive' });
@@ -255,7 +275,7 @@ export default function PolyglotProPage() {
     setSummary(null);
     try {
       const result = await handleSummarizeCode(code, responseLanguage);
-      setSummary(result.summary);
+      setSummary({summary: result.summary, confidence: result.confidence});
     } catch (error) {
       console.error(error);
       toast({ title: 'Failed to Summarize Code', description: (error as Error).message, variant: 'destructive' });
@@ -271,6 +291,8 @@ export default function PolyglotProPage() {
         currentQuestionIndex: prev.currentQuestionIndex + 1,
         userAnswer: '',
         evaluation: null,
+        score: null,
+        confidence: null,
       }));
     }
   };
@@ -442,15 +464,23 @@ export default function PolyglotProPage() {
         <div className="flex flex-col gap-6 lg:gap-8">
           <Card className="min-h-[200px]">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 font-headline text-primary">
-                <Sparkles className="h-6 w-6" />
-                AI Tutor Explanation
+              <CardTitle className="flex items-center justify-between font-headline text-primary">
+                <div className='flex items-center gap-2'>
+                  <Sparkles className="h-6 w-6" />
+                  AI Tutor Explanation
+                </div>
+                {explanation?.confidence && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <BadgePercent className="h-4 w-4" />
+                    <span>{explanation.confidence.toFixed(0)}% Confident</span>
+                  </div>
+                )}
               </CardTitle>
               <CardDescription>Listen to the AI-generated explanation of your code.</CardDescription>
             </CardHeader>
             <CardContent>
               {loading.explain && <p className="text-muted-foreground flex items-center"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Generating explanation...</p>}
-              {explanation && <p className="text-sm text-foreground">{explanation}</p>}
+              {explanation && <p className="text-sm text-foreground">{explanation.explanation}</p>}
               {!loading.explain && !explanation && <p className="text-sm text-muted-foreground">Click "Explain Code" to get started.</p>}
             </CardContent>
             {audioUrl && (
@@ -466,14 +496,22 @@ export default function PolyglotProPage() {
           {summary && (
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 font-headline">
-                  <BookText className="h-6 w-6" />
-                  Code Summary
+                 <CardTitle className="flex items-center justify-between font-headline">
+                    <div className='flex items-center gap-2'>
+                      <BookText className="h-6 w-6" />
+                      Code Summary
+                    </div>
+                  {summary.confidence && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <BadgePercent className="h-4 w-4" />
+                    <span>{summary.confidence.toFixed(0)}% Confident</span>
+                  </div>
+                )}
                 </CardTitle>
                 <CardDescription>A high-level summary of your code.</CardDescription>
               </CardHeader>
               <CardContent className="prose prose-sm max-w-none dark:prose-invert">
-                {loading.summarize ? <p className="text-muted-foreground flex items-center"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Generating summary...</p> : <p>{summary}</p>}
+                {loading.summarize ? <p className="text-muted-foreground flex items-center"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Generating summary...</p> : <p>{summary.summary}</p>}
               </CardContent>
             </Card>
           )}
@@ -481,14 +519,22 @@ export default function PolyglotProPage() {
           {errorExplanation && (
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 font-headline text-destructive">
-                  <TriangleAlert className="h-6 w-6" />
-                  Error Analysis
+                <CardTitle className="flex items-center justify-between font-headline text-destructive">
+                   <div className='flex items-center gap-2'>
+                    <TriangleAlert className="h-6 w-6" />
+                    Error Analysis
+                  </div>
+                  {errorExplanation.confidence && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <BadgePercent className="h-4 w-4" />
+                    <span>{errorExplanation.confidence.toFixed(0)}% Confident</span>
+                  </div>
+                )}
                 </CardTitle>
                 <CardDescription>Here's what might be wrong.</CardDescription>
               </CardHeader>
               <CardContent className="prose prose-sm max-w-none dark:prose-invert">
-                {loading.error ? <p className="text-muted-foreground flex items-center"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Analyzing error...</p> : <p>{errorExplanation}</p>}
+                {loading.error ? <p className="text-muted-foreground flex items-center"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Analyzing error...</p> : <p>{errorExplanation.explanation}</p>}
               </CardContent>
             </Card>
           )}
@@ -519,8 +565,17 @@ export default function PolyglotProPage() {
               </CardContent>
               {quiz.evaluation && (
                 <CardFooter className="flex flex-col items-start gap-4 bg-secondary/50 p-4 rounded-b-lg">
-                  <h4 className="font-semibold text-primary">Feedback</h4>
+                  <div className="w-full flex justify-between items-center">
+                    <h4 className="font-semibold text-primary">Feedback</h4>
+                    {quiz.confidence && (
+                       <div className="flex items-center gap-2 text-sm text-secondary-foreground">
+                        <BadgePercent className="h-4 w-4" />
+                        <span>{quiz.confidence.toFixed(0)}% Confident</span>
+                      </div>
+                    )}
+                  </div>
                   <p className="text-sm text-secondary-foreground">{quiz.evaluation}</p>
+                  {quiz.score && <p>Your score: {quiz.score}</p>}
                   {quiz.currentQuestionIndex < quiz.questions.length - 1 && (
                     <Button onClick={handleNextQuestion} className="ml-auto">
                       Next Question <ArrowRight className="ml-2 h-4 w-4" />

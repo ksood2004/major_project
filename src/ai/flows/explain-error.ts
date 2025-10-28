@@ -24,6 +24,7 @@ export type ExplainErrorInput = z.infer<typeof ExplainErrorInputSchema>;
 const ExplainErrorOutputSchema = z.object({
   explanation: z.string().describe('The explanation of the error message.'),
   suggestedFix: z.string().describe('A suggested fix for the error.'),
+  confidence: z.number().describe('A score from 0 to 100 of how confident you are in your explanation and fix.'),
 });
 
 export type ExplainErrorOutput = z.infer<typeof ExplainErrorOutputSchema>;
@@ -38,7 +39,7 @@ const explainErrorPrompt = ai.definePrompt({
   name: 'explainErrorPrompt',
   input: {schema: ExplainErrorInputSchema},
   output: {schema: ExplainErrorOutputSchema},
-  prompt: `You are an expert developer and debugger. A user has encountered an error. Explain the error in plain language and suggest a possible fix. Respond in {{responseLanguage}}.
+  prompt: `You are an expert developer and debugger. A user has encountered an error. Explain the error in plain language and suggest a possible fix. Respond in {{responseLanguage}}. Finally, rate your confidence in this explanation and fix on a scale from 0 to 100.
 
 Error Message:
 \`\`\`
