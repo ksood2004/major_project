@@ -39,7 +39,7 @@ const explanationPrompt = ai.definePrompt({
   prompt: `You are an expert programming tutor. Explain the following code snippet clearly and concisely, as if speaking to a student.  If you know the language, explain common usage and any potential pitfalls.
 
 Code:
-\`\`\`{{{language}}}\n{{{code}}\`\`\`\n`,
+\`\`\`{{{language}}}\n{{{code}}}\`\`\`\n`,
 });
 
 const generateCodeExplanationFlow = ai.defineFlow(
