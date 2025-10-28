@@ -106,7 +106,31 @@ const programmingLanguages = [
   'css',
 ];
 
-const supportedLanguages = ['English', 'Hindi', 'Tamil', 'French'];
+const supportedLanguages = [
+    'English',
+    'Assamese',
+    'Bengali',
+    'Bodo',
+    'Dogri',
+    'Gujarati',
+    'Hindi',
+    'Kannada',
+    'Kashmiri',
+    'Konkani',
+    'Maithili',
+    'Malayalam',
+    'Manipuri',
+    'Marathi',
+    'Nepali',
+    'Odia',
+    'Punjabi',
+    'Sanskrit',
+    'Santali',
+    'Sindhi',
+    'Tamil',
+    'Telugu',
+    'Urdu'
+];
 
 export default function PolyglotProPage() {
   const [code, setCode] = useState<string>(`for i in range(1, 6):\n    print(i)`);
@@ -325,7 +349,7 @@ export default function PolyglotProPage() {
           <div className="flex items-center gap-4">
             <p className="text-muted-foreground hidden md:block">Your AI-Powered Programming Tutor</p>
             <Select value={responseLanguage} onValueChange={setResponseLanguage}>
-              <SelectTrigger className='w-32'>
+              <SelectTrigger className='w-40'>
                 <Languages className="h-4 w-4" />
                 <SelectValue placeholder="Language" />
               </SelectTrigger>
