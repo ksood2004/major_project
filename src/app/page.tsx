@@ -349,7 +349,7 @@ export default function PolyglotProPage() {
           <div className="flex items-center gap-4">
             <p className="text-muted-foreground hidden md:block">Your AI-Powered Programming Tutor</p>
             <Select value={responseLanguage} onValueChange={setResponseLanguage}>
-              <SelectTrigger className='w-40'>
+              <SelectTrigger className='w-48'>
                 <Languages className="h-4 w-4" />
                 <SelectValue placeholder="Language" />
               </SelectTrigger>
@@ -450,7 +450,7 @@ export default function PolyglotProPage() {
                 </Accordion>
               </CardContent>
               <CardFooter>
-                <Button onClick={onGenerateQuiz} disabled={loading.quiz || !user} className="w-full">
+                <Button onClick={onGenerateQuiz} disabled={loading.quiz || !user} className="w-full" title={!user ? "Sign in to generate a quiz" : ""}>
                   {loading.quiz ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lightbulb className="mr-2 h-4 w-4" />}
                   Generate Quiz
                 </Button>
